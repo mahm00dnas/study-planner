@@ -1,0 +1,2963 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مخطط الفاينل الذكي | Study OS</title>
+    <style>
+        /* ==========================================================================
+           1. DESIGN TOKENS & SYSTEM THEME (100% SELF-CONTAINED - NO EXTERNAL CDNs)
+           ========================================================================== */
+        :root {
+            --bg-body: #0b1120;
+            --bg-card: #131c31;
+            --bg-card-elevated: #19243e;
+            --bg-input: #090e1a;
+            --bg-subtle: #1e293b;
+            --border-color: #27354f;
+            --border-highlight: #3b4f75;
+
+            --text-main: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --primary-soft: rgba(99, 102, 241, 0.16);
+
+            /* Subject Colors */
+            --phys-color: #38bdf8;
+            --phys-soft: rgba(56, 189, 248, 0.15);
+            --chem-color: #34d399;
+            --chem-soft: rgba(52, 211, 153, 0.15);
+            --bio-color: #c084fc;
+            --bio-soft: rgba(192, 132, 252, 0.15);
+            --proj-color: #fbbf24;
+            --proj-soft: rgba(251, 191, 36, 0.15);
+            --exam-color: #fb7185;
+            --exam-soft: rgba(251, 113, 133, 0.16);
+
+            /* Expected vs Entered Tokens */
+            --exp-bg: rgba(245, 158, 11, 0.12);
+            --exp-border: rgba(245, 158, 11, 0.55);
+            --exp-color: #fbbf24;
+            --ent-bg: rgba(16, 185, 129, 0.14);
+            --ent-border: rgba(16, 185, 129, 0.45);
+            --ent-color: #34d399;
+
+            /* Mastery & Status */
+            --hard-color: #fb7185;
+            --med-color: #fbbf24;
+            --easy-color: #34d399;
+
+            --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        body.light-mode {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-card-elevated: #f8fafc;
+            --bg-input: #f1f5f9;
+            --bg-subtle: #e2e8f0;
+            --border-color: #cbd5e1;
+            --border-highlight: #94a3b8;
+
+            --text-main: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+
+            --phys-color: #0284c7;
+            --phys-soft: rgba(2, 132, 199, 0.12);
+            --chem-color: #059669;
+            --chem-soft: rgba(5, 150, 105, 0.12);
+            --bio-color: #7e22ce;
+            --bio-soft: rgba(126, 34, 206, 0.12);
+            --proj-color: #d97706;
+            --proj-soft: rgba(217, 119, 6, 0.12);
+            --exam-color: #e11d48;
+            --exam-soft: rgba(225, 29, 72, 0.12);
+
+            --exp-bg: rgba(245, 158, 11, 0.12);
+            --exp-border: rgba(217, 119, 6, 0.55);
+            --exp-color: #b45309;
+            --ent-bg: rgba(5, 150, 105, 0.12);
+            --ent-border: rgba(5, 150, 105, 0.45);
+            --ent-color: #047857;
+
+            --hard-color: #e11d48;
+            --med-color: #d97706;
+            --easy-color: #059669;
+
+            --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.07);
+        }
+
+        /* ==========================================================================
+           2. RESET & BASE STYLES
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding-bottom: 72px;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            background: none;
+            transition: all 0.15s ease;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        /* ==========================================================================
+           3. STICKY HEADER & STREAK BADGE
+           ========================================================================== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 16px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .brand-text h1 {
+            font-size: 16px;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .brand-text span {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: block;
+            margin-top: 2px;
+        }
+
+        .streak-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 99px;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(234, 88, 12, 0.2));
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: #fbbf24;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        body.light-mode .streak-badge {
+            color: #b45309;
+        }
+
+        .nav-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 9px 13px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 800;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn:hover {
+            border-color: var(--primary);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border: none;
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+        }
+
+        .btn-emerald {
+            background-color: var(--chem-soft);
+            border-color: rgba(52, 211, 153, 0.4);
+            color: var(--chem-color);
+        }
+
+        .btn-amber {
+            background-color: var(--proj-soft);
+            border-color: rgba(251, 191, 36, 0.4);
+            color: var(--proj-color);
+        }
+
+        /* ==========================================================================
+           4. LAYOUT CONTAINER & CARDS
+           ========================================================================== */
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .two-col-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 920px) {
+            .two-col-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ==========================================================================
+           5. PROGRESS DASHBOARD & MASTERY PILLS
+           ========================================================================== */
+        .today-box {
+            background: linear-gradient(145deg, rgba(99, 102, 241, 0.16), rgba(16, 185, 129, 0.1));
+            border: 1px solid rgba(99, 102, 241, 0.4);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .today-box.done-100 {
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.22), rgba(52, 211, 153, 0.12));
+            border-color: #10b981;
+        }
+
+        .today-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .today-pct {
+            font-size: 24px;
+            font-weight: 900;
+            color: #34d399;
+        }
+
+        .prog-track {
+            width: 100%;
+            height: 10px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .prog-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.35s ease;
+        }
+
+        .subjects-prog-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 480px) {
+            .subjects-prog-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sub-prog-card {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+        }
+
+        .sub-prog-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .mastery-pills-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .m-pill {
+            padding: 6px 11px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 800;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-input);
+        }
+
+        .m-pill.hard { color: var(--hard-color); border-color: rgba(251, 113, 133, 0.45); background-color: var(--exam-soft); }
+        .m-pill.med  { color: var(--med-color);  border-color: rgba(251, 191, 36, 0.45);  background-color: var(--proj-soft); }
+        .m-pill.easy { color: var(--easy-color); border-color: rgba(52, 211, 153, 0.45);  background-color: var(--chem-soft); }
+
+        /* ==========================================================================
+           6. INTERACTIVE POMODORO FOCUS TIMER & STUDY HOURS BAR CHART
+           ========================================================================== */
+        .pomo-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .pomo-controls-top {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .select-box {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 800;
+            outline: none;
+        }
+
+        .mode-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .mode-pill {
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .mode-pill.active {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .timer-display-box {
+            background: radial-gradient(circle at top, rgba(99, 102, 241, 0.18), var(--bg-input));
+            border: 1px solid var(--border-highlight);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .timer-digits {
+            font-size: 46px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+            line-height: 1;
+            direction: ltr;
+        }
+
+        .timer-digits.running {
+            color: #34d399;
+        }
+
+        .timer-digits.break-mode {
+            color: #38bdf8;
+        }
+
+        .timer-btns-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* Study Hours Bar Chart */
+        .hours-chart-box {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px;
+        }
+
+        .hours-chart-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .bar-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 9px;
+        }
+
+        .bar-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .bar-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 9px;
+            background-color: var(--bg-card);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.4s ease;
+        }
+
+        .balance-tip {
+            margin-top: 10px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            background-color: var(--primary-soft);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        /* ==========================================================================
+           7. LIVE SECOND-BY-SECOND EXAM COUNTDOWNS
+           ========================================================================== */
+        .live-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background-color: #fb7185;
+            display: inline-block;
+            animation: blink 1.2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .countdown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+            gap: 10px;
+        }
+
+        .exam-cd-card {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .exam-cd-card.phys { border-top: 3px solid var(--phys-color); }
+        .exam-cd-card.chem { border-top: 3px solid var(--chem-color); }
+        .exam-cd-card.bio  { border-top: 3px solid var(--bio-color); }
+
+        .cd-title {
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .exam-cd-card.phys .cd-title { color: var(--phys-color); }
+        .exam-cd-card.chem .cd-title { color: var(--chem-color); }
+        .exam-cd-card.bio  .cd-title { color: var(--bio-color); }
+
+        .cd-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .cd-boxes {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            direction: ltr;
+            text-align: center;
+        }
+
+        .cd-unit {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 7px;
+            padding: 5px 2px;
+        }
+
+        .cd-val {
+            font-size: 14px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .cd-val.sec {
+            color: var(--exam-color);
+        }
+
+        .cd-lbl {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+
+        /* ==========================================================================
+           8. INTERACTIVE FINAL GRADE SIMULATOR & SEMESTER/CUMULATIVE GPA
+           ========================================================================== */
+        .gpa-forecast-box {
+            background: linear-gradient(145deg, rgba(99, 102, 241, 0.14), rgba(16, 185, 129, 0.08));
+            border: 1px solid var(--border-highlight);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .gpa-forecast-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .gpa-courses-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        @media (max-width: 720px) {
+            .gpa-courses-mini-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .gpa-course-mini {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .gpa-course-mini.phys { border-right: 4px solid var(--phys-color); }
+        .gpa-course-mini.chem { border-right: 4px solid var(--chem-color); }
+        .gpa-course-mini.bio  { border-right: 4px solid var(--bio-color); }
+
+        .gpa-totals-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 540px) {
+            .gpa-totals-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .gpa-main-stat {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .gpa-main-stat.danger {
+            border-color: var(--exam-color);
+            background-color: var(--exam-soft);
+        }
+
+        .gpa-alert-banner {
+            margin-top: 10px;
+            padding: 10px 14px;
+            border-radius: 9px;
+            background-color: rgba(225, 29, 72, 0.18);
+            border: 1px solid var(--exam-color);
+            color: var(--exam-color);
+            font-size: 12px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .course-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .course-tab {
+            padding: 9px 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .course-tab.active.phys { background-color: var(--phys-soft); border-color: var(--phys-color); color: var(--phys-color); }
+        .course-tab.active.chem { background-color: var(--chem-soft); border-color: var(--chem-color); color: var(--chem-color); }
+        .course-tab.active.bio  { background-color: var(--bio-soft);  border-color: var(--bio-color);  color: var(--bio-color); }
+
+        .sim-layout {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 880px) {
+            .sim-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sim-components-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            max-height: 620px;
+            overflow-y: auto;
+            padding-left: 4px;
+        }
+
+        .comp-row {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .comp-row.is-expected {
+            background-color: var(--exp-bg);
+            border-color: var(--exp-border);
+        }
+
+        .comp-row.final-comp {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(245, 158, 11, 0.12));
+            border: 1.5px solid var(--primary);
+        }
+
+        .comp-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 7px;
+        }
+
+        .comp-title-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .comp-name {
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .status-tag-btn {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 99px;
+            border: 1px solid transparent;
+        }
+
+        .status-tag-btn.expected {
+            background-color: var(--exp-bg);
+            border-color: var(--exp-border);
+            color: var(--exp-color);
+        }
+
+        .status-tag-btn.entered {
+            background-color: var(--ent-bg);
+            border-color: var(--ent-border);
+            color: var(--ent-color);
+        }
+
+        .comp-inputs {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            direction: ltr;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .num-input {
+            width: 62px;
+            padding: 4px 6px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+            text-align: center;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .comp-row.is-expected .num-input {
+            border-color: var(--exp-border);
+        }
+
+        .range-slider {
+            width: 100%;
+            accent-color: var(--primary);
+            height: 6px;
+            cursor: pointer;
+        }
+
+        .comp-row.is-expected .range-slider {
+            accent-color: #f59e0b;
+        }
+
+        .sim-summary-panel {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-self: start;
+        }
+
+        .grade-hero-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+
+        .g-stat-box {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 6px;
+        }
+
+        .g-stat-lbl {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .g-stat-val {
+            font-size: 20px;
+            font-weight: 900;
+            margin-top: 3px;
+            color: var(--primary);
+        }
+
+        .targets-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .targets-table th, .targets-table td {
+            padding: 7px 9px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: right;
+        }
+
+        .targets-table th {
+            color: var(--text-muted);
+            font-weight: 800;
+            background-color: var(--bg-card);
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .status-guaranteed { background-color: var(--chem-soft); color: var(--chem-color); }
+        .status-achievable { background-color: var(--primary-soft); color: #818cf8; }
+        body.light-mode .status-achievable { color: #4f46e5; }
+        .status-impossible { background-color: var(--exam-soft); color: var(--exam-color); }
+
+        /* ==========================================================================
+           9. INTERACTIVE CALENDAR & TASK MANAGER
+           ========================================================================== */
+        .filter-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .seg-tabs {
+            display: inline-flex;
+            flex-wrap: wrap;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .seg-tab {
+            padding: 7px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-muted);
+        }
+
+        .seg-tab.active {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-muted);
+            padding: 8px 0;
+            border-top: 1px solid var(--border-color);
+            margin-top: 10px;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .cal-day {
+            position: relative;
+            min-height: 82px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-input);
+            padding: 7px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .cal-day:hover:not(.disabled) {
+            border-color: var(--primary);
+            background-color: var(--bg-card-elevated);
+        }
+
+        .cal-day.disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        .cal-day.past {
+            opacity: 0.5;
+        }
+
+        .cal-day.past::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: -10%;
+            width: 120%;
+            height: 2px;
+            background-color: rgba(251, 113, 133, 0.75);
+            transform: rotate(-18deg);
+            pointer-events: none;
+        }
+
+        .cal-day.past .c-num {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .cal-day.today {
+            border: 2px solid #10b981;
+        }
+
+        .cal-day.selected {
+            border: 2px solid var(--primary);
+            background-color: var(--primary-soft);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+        }
+
+        .cal-day.has-exam {
+            border-color: rgba(251, 113, 133, 0.65);
+        }
+
+        .c-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .c-num {
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .c-today-tag {
+            font-size: 9px;
+            font-weight: 800;
+            background-color: #10b981;
+            color: #ffffff;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        .c-tag {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        .cal-day.has-exam .c-tag {
+            color: var(--exam-color);
+            font-weight: 800;
+        }
+
+        .c-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .c-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .c-count {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-muted);
+        }
+
+        .c-count.complete {
+            color: #10b981;
+        }
+
+        /* Tasks List */
+        .days-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .day-block {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
+
+        .day-block-head {
+            background-color: var(--bg-subtle);
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .day-block-title {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .pill-tag {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 99px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .tasks-body {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .task-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-right: 4px solid var(--border-color);
+        }
+
+        .task-item.mastery-hard   { border-right: 5px solid var(--hard-color); }
+        .task-item.mastery-medium { border-right: 5px solid var(--med-color); }
+        .task-item.mastery-easy   { border-right: 5px solid var(--easy-color); }
+
+        .task-item.done {
+            opacity: 0.6;
+        }
+
+        .task-item.done .t-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .task-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            flex: 1;
+            min-width: 240px;
+        }
+
+        .chk-btn {
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            border-radius: 8px;
+            border: 2px solid var(--text-muted);
+            background-color: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 900;
+            color: transparent;
+            margin-top: 2px;
+        }
+
+        .task-item.done .chk-btn {
+            background-color: #10b981;
+            border-color: #10b981;
+            color: #ffffff;
+        }
+
+        .task-content {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .badges-line {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .b-phys { background-color: var(--phys-soft); color: var(--phys-color); }
+        .b-chem { background-color: var(--chem-soft); color: var(--chem-color); }
+        .b-bio  { background-color: var(--bio-soft);  color: var(--bio-color); }
+        .b-proj { background-color: var(--proj-soft); color: var(--proj-color); }
+        .b-exam { background-color: var(--exam-soft); color: var(--exam-color); }
+        .b-meta { background-color: var(--bg-subtle); color: var(--text-secondary); }
+        .b-room { background-color: var(--primary-soft); color: #818cf8; }
+        body.light-mode .b-room { color: #4f46e5; }
+
+        .t-text {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
+        .mastery-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .m-rate-btn {
+            padding: 4px 9px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 800;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .m-rate-btn.hard.active   { background-color: var(--exam-soft); color: var(--hard-color); border-color: var(--hard-color); }
+        .m-rate-btn.medium.active { background-color: var(--proj-soft); color: var(--med-color);  border-color: var(--med-color); }
+        .m-rate-btn.easy.active   { background-color: var(--chem-soft); color: var(--easy-color); border-color: var(--easy-color); }
+
+        .task-tools {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tool-btn {
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+        }
+
+        .tool-btn:hover {
+            border-color: var(--primary);
+        }
+
+        .tool-select {
+            padding: 6px 8px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            max-width: 140px;
+        }
+
+        /* ==========================================================================
+           10. MODALS & TOAST
+           ========================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            background-color: rgba(0, 0, 0, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 460px;
+            padding: 18px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field-group label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .field-input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-input);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background-color: #10b981;
+            color: #ffffff;
+            padding: 10px 20px;
+            border-radius: 99px;
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+            z-index: 90;
+            opacity: 0;
+            transition: all 0.25s ease;
+            pointer-events: none;
+            text-align: center;
+            max-width: 92vw;
+        }
+
+        .toast-msg.warn {
+            background-color: #e11d48;
+        }
+
+        .toast-msg.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 640px) {
+            .cal-day { min-height: 66px; padding: 4px; }
+            .c-num { font-size: 11px; }
+            .c-tag { font-size: 9px; }
+            .timer-digits { font-size: 38px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================================================================
+         1. STICKY HEADER WITH STREAK BADGE & QUICK NAVIGATION
+         ====================================================================== -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand-group">
+                <div class="brand-logo">🎓</div>
+                <div class="brand-text">
+                    <h1>مخطط الفاينل الذكي | Study OS</h1>
+                    <span id="live-header-clock">جاري تحميل الوقت...</span>
+                </div>
+            </div>
+
+            <div class="streak-badge" id="streak-badge">
+                <span id="streak-text">🔥 سلسلة الالتزام: 0 يوم</span>
+            </div>
+
+            <div class="nav-actions">
+                <button type="button" class="btn" onclick="scrollToId('pomodoro-section')">⏱️ مؤقت التركيز</button>
+                <button type="button" class="btn" onclick="scrollToId('simulator-section')">🎯 محاكي الدرجات</button>
+                <button type="button" class="btn btn-primary" onclick="openAddTaskModal()">➕ مهمة</button>
+                <button type="button" class="btn btn-emerald" onclick="openBackupModal()">💾 نسخ احتياطي</button>
+                <button type="button" class="btn" id="theme-btn" onclick="toggleTheme()">☀️</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+
+        <!-- ==================================================================
+             2. TOP OVERVIEW & INTERACTIVE POMODORO FOCUS TIMER
+             ================================================================== -->
+        <section class="two-col-grid">
+            <!-- LEFT/TOP CARD: TODAY'S PROGRESS + SUBJECTS + MASTERY -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📊 لوحة الإنجاز ومستوى التمكّن</div>
+                    <span style="font-size: 12px; font-weight: 800; color: #10b981;" id="overall-pct-label">0%</span>
+                </div>
+
+                <!-- Today's Progress Only -->
+                <div class="today-box" id="today-box">
+                    <div class="today-top">
+                        <div>
+                            <div style="font-size: 14px; font-weight: 800;">⚡ إنجاز اليوم فقط</div>
+                            <div style="font-size: 11px; color: var(--text-muted);" id="today-sub-label">مهام اليوم الحالي</div>
+                        </div>
+                        <div class="today-pct" id="today-pct-val">0%</div>
+                    </div>
+                    <div class="prog-track">
+                        <div class="prog-fill" id="today-prog-bar" style="width: 0%; background: linear-gradient(90deg, #6366f1, #10b981);"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                        <span style="font-size: 11px; font-weight: 800;" id="today-counts-val">0 / 0 مهام</span>
+                        <button type="button" class="tool-btn" onclick="jumpToTodayTasks()">اذهب لمهام اليوم 🎯</button>
+                    </div>
+                    <div id="today-celebrate" class="hidden" style="margin-top: 8px; text-align: center; font-size: 12px; font-weight: 800; color: #34d399;">
+                        🎉 ممتاز! أتممت 100% من مهام اليوم!
+                    </div>
+                </div>
+
+                <!-- Overall & Subject Progress Bars -->
+                <div class="subjects-prog-grid" id="subjects-progress-grid"></div>
+
+                <!-- Mastery Stats Summary Pills -->
+                <div class="mastery-pills-row" id="mastery-summary-row"></div>
+            </div>
+
+            <!-- RIGHT/SECOND CARD: INTERACTIVE POMODORO TIMER + STUDY HOURS CHART -->
+            <div class="card" id="pomodoro-section">
+                <div class="card-header">
+                    <div class="card-title">⏱️ مؤقت التركيز التفاعلي (Pomodoro) وتوزيع الساعات</div>
+                    <span style="font-size: 11px; font-weight: 800; color: var(--primary);" id="pomo-status-badge">وضع الدراسة</span>
+                </div>
+
+                <div class="pomo-wrapper">
+                    <div class="pomo-controls-top">
+                        <select class="select-box" id="pomo-subject">
+                            <option value="phys">🔵 الفيزياء (PHYS2101)</option>
+                            <option value="chem">🟢 الكيمياء (CHEM2101)</option>
+                            <option value="bio">🟣 الأحياء (BIOL2101)</option>
+                            <option value="proj">🟡 بروجيكت / عام</option>
+                        </select>
+
+                        <div class="mode-pills">
+                            <button type="button" class="mode-pill active" id="pmode-50" onclick="setPomoPreset(50, false, 'pmode-50')">50 / 10 (تركيز عميق)</button>
+                            <button type="button" class="mode-pill" id="pmode-25" onclick="setPomoPreset(25, false, 'pmode-25')">25 / 5 (بومودورو)</button>
+                            <button type="button" class="mode-pill" id="pmode-90" onclick="setPomoPreset(90, false, 'pmode-90')">90 / 15 (جلسة مكثفة)</button>
+                            <button type="button" class="mode-pill" id="pmode-brk" onclick="setPomoPreset(10, true, 'pmode-brk')">☕ استراحة 10د</button>
+                        </div>
+                    </div>
+
+                    <div class="timer-display-box">
+                        <div class="timer-digits" id="pomo-digits">50:00</div>
+                        <div class="timer-btns-row">
+                            <button type="button" class="btn btn-primary" id="pomo-start-btn" onclick="togglePomoTimer()">ابدأ ▶</button>
+                            <button type="button" class="btn" onclick="resetPomoTimer()">إعادة ↺</button>
+                            <button type="button" class="btn btn-emerald" onclick="quickLog15Min()">+15د تسجيل سريع</button>
+                        </div>
+                    </div>
+
+                    <!-- Live Horizontal Study Hours Distribution Chart -->
+                    <div class="hours-chart-box">
+                        <div class="hours-chart-title">
+                            <span>📈 توزيع ساعات المذاكرة الفعلية المسجلة</span>
+                            <span style="color: var(--text-muted);" id="total-logged-hours">الإجمالي: 0س 0د</span>
+                        </div>
+                        <div id="hours-bars-container"></div>
+                        <div class="balance-tip" id="study-balance-tip">
+                            💡 ابدأ أول جلسة تركيز لتتبع توازن ساعاتك بين الفيزياء والكيمياء والأحياء.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             3. LIVE SECOND-BY-SECOND EXAM COUNTDOWNS
+             ================================================================== -->
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <span class="live-dot"></span>
+                    <span>العد التنازلي المباشر للاختبارات (يتحدث كل ثانية)</span>
+                </div>
+                <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);" id="today-iso-badge"></span>
+            </div>
+            <div class="countdown-grid" id="exam-countdown-grid"></div>
+        </section>
+
+        <!-- ==================================================================
+             4. INTERACTIVE FINAL GRADE SIMULATOR (SQU GPA SCALE)
+             ================================================================== -->
+        <section class="card" id="simulator-section">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">🎯 محاكي درجات الفاينل التفاعلي (حاسبة التقدير والـ GPA)</div>
+                    <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                        كل تقييم مستقل ومجموع المادة من 100 • الخانات <span style="color: var(--exp-color); font-weight: 800;">الكهرمانية (متوقعة)</span> يمكنك تعديلها أو تحويلها إلى <span style="color: var(--ent-color); font-weight: 800;">(مُدخلة)</span> عند صدور الدرجة
+                    </p>
+                </div>
+                <button type="button" class="tool-btn" onclick="resetCurrentCourseSim()">إعادة ضبط درجات المادة ↺</button>
+            </div>
+
+            <!-- NEW SECTION: SEMESTER & CUMULATIVE GPA FORECAST -->
+            <div class="gpa-forecast-box">
+                <div class="gpa-forecast-header">
+                    <div style="font-size: 14px; font-weight: 800;">🎓 توقع المعدل الفصلي والتراكمي (SQU GPA)</div>
+                    <span style="font-size: 11px; color: var(--text-muted); font-weight: 700;">12 ساعة هذا الفصل + 11 ساعة سابقة (18.9 نقطة جودة)</span>
+                </div>
+
+                <!-- 3 Courses Summary Cards -->
+                <div class="gpa-courses-mini-grid" id="gpa-courses-mini-grid"></div>
+
+                <!-- Semester GPA & Cumulative GPA -->
+                <div class="gpa-totals-grid">
+                    <div class="gpa-main-stat">
+                        <div>
+                            <div style="font-size: 12px; font-weight: 800;">المعدل الفصلي المتوقع</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">متوسط نقاط المواد الثلاث (12 ساعة)</div>
+                        </div>
+                        <div style="font-size: 24px; font-weight: 900; color: var(--primary);" id="sem-gpa-val">0.00</div>
+                    </div>
+
+                    <div class="gpa-main-stat" id="cum-gpa-card">
+                        <div>
+                            <div style="font-size: 12px; font-weight: 800;">المعدل التراكمي بعد الفصل</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">(18.9 + 4 × مجموع النقاط) ÷ 23</div>
+                        </div>
+                        <div style="font-size: 24px; font-weight: 900; color: #34d399;" id="cum-gpa-val">0.00</div>
+                    </div>
+                </div>
+
+                <div class="gpa-alert-banner hidden" id="cum-gpa-alert">
+                    ⚠️ تنبيه أكاديمي: المعدل التراكمي المتوقع بعد الفصل أقل من 2.00! ارفع درجات الفاينل أو التقييمات المتوقعة لتجنب الملاحظة الأكاديمية.
+                </div>
+            </div>
+
+            <!-- Course Tabs -->
+            <div class="course-tabs">
+                <button type="button" class="course-tab active phys" id="sim-tab-phys" onclick="selectSimCourse('phys')">⚛️ الفيزياء (PHYS2101)</button>
+                <button type="button" class="course-tab chem" id="sim-tab-chem" onclick="selectSimCourse('chem')">🧪 الكيمياء (CHEM2101)</button>
+                <button type="button" class="course-tab bio"  id="sim-tab-bio"  onclick="selectSimCourse('bio')">🧬 الأحياء (BIOL2101)</button>
+            </div>
+
+            <div class="sim-layout">
+                <!-- Individual Assessment Sliders -->
+                <div class="sim-components-list" id="sim-components-container"></div>
+
+                <!-- Live Summary & Required Final Scores Table -->
+                <div class="sim-summary-panel">
+                    <div style="font-size: 13px; font-weight: 800;">📋 النتيجة المتوقعة والمعدل (سلم SQU)</div>
+
+                    <div class="grade-hero-stats">
+                        <div class="g-stat-box">
+                            <div class="g-stat-lbl">مجموع ما قبل الفاينل</div>
+                            <div class="g-stat-val" id="sim-prefinal-val" style="font-size: 17px;">0 / 60</div>
+                        </div>
+                        <div class="g-stat-box">
+                            <div class="g-stat-lbl">المجموع النهائي</div>
+                            <div class="g-stat-val" id="sim-total-pct">0 / 100</div>
+                        </div>
+                        <div class="g-stat-box">
+                            <div class="g-stat-lbl">التقدير / النقاط</div>
+                            <div class="g-stat-val" id="sim-letter-gpa" style="color: #34d399;">F (0.0)</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 12px; font-weight: 800; margin-top: 4px;">🎯 الدرجة المطلوبة في اختبار الفاينل (من 40) لتحقيق التقدير:</div>
+                    <div style="overflow-x: auto;">
+                        <table class="targets-table">
+                            <thead>
+                                <tr>
+                                    <th>التقدير</th>
+                                    <th>الحد الأدنى</th>
+                                    <th>الدرجة المطلوبة بالفاينل</th>
+                                    <th>الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sim-targets-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             5. CALENDAR & TO-DO TASK MANAGER
+             ================================================================== -->
+        <section class="card">
+            <div class="filter-toolbar">
+                <div class="seg-tabs">
+                    <button type="button" class="seg-tab active" id="view-cal-btn" onclick="setViewMode('calendar')">📅 التقويم + اليوم المحدد</button>
+                    <button type="button" class="seg-tab" id="view-list-btn" onclick="setViewMode('list')">📋 كل المهام متتالية</button>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <select class="select-box" id="filter-subject" onchange="renderTasksAndCalendar()">
+                        <option value="all">📚 الكل (جميع المواد)</option>
+                        <option value="phys">🔵 الفيزياء (Physics)</option>
+                        <option value="chem">🟢 الكيمياء (Chemistry)</option>
+                        <option value="bio">🟣 الأحياء (Biology)</option>
+                        <option value="proj">🟡 بروجيكت (Project)</option>
+                        <option value="exam">🔴 اختبارات (Exams)</option>
+                    </select>
+
+                    <select class="select-box" id="filter-status" onchange="renderTasksAndCalendar()">
+                        <option value="all">👁️ جميع الحالات</option>
+                        <option value="priority">🔥 الأولوية القصوى (صعب + متوسط)</option>
+                        <option value="hard">🔴 صعب فقط</option>
+                        <option value="pending">⏳ غير منجز</option>
+                        <option value="completed">✅ منجز</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Monthly Calendar -->
+        <section class="card" id="calendar-card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">🗓️ تقويم الفاينل التفاعلي (ديسمبر 2026 – يناير 2027)</div>
+                    <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                        الأيام المنقضية تُشطب تلقائياً كعد تنازلي • اضغط على أي يوم لعرض مهامه وقاعاته
+                    </p>
+                </div>
+                <div class="seg-tabs">
+                    <button type="button" class="seg-tab active" id="cal-both-btn" onclick="setCalRange('both')">الشهرين معاً</button>
+                    <button type="button" class="seg-tab" id="cal-dec-btn" onclick="setCalRange('dec')">ديسمبر 2026</button>
+                    <button type="button" class="seg-tab" id="cal-jan-btn" onclick="setCalRange('jan')">يناير 2027</button>
+                </div>
+            </div>
+
+            <div class="cal-weekdays">
+                <div>الأحد</div>
+                <div>الإثنين</div>
+                <div>الثلاثاء</div>
+                <div>الأربعاء</div>
+                <div>الخميس</div>
+                <div>الجمعة</div>
+                <div>السبت</div>
+            </div>
+
+            <div class="cal-grid" id="calendar-grid"></div>
+        </section>
+
+        <!-- Task List Container -->
+        <section class="days-list" id="tasks-list-container"></section>
+
+    </main>
+
+    <!-- ======================================================================
+         MODALS: ADD TASK & BACKUP/RESTORE
+         ====================================================================== -->
+    <div class="modal-backdrop" id="add-task-modal">
+        <div class="modal-card">
+            <div class="modal-top">
+                <h3 style="font-size: 15px; font-weight: 800;">➕ إضافة مهمة جديدة</h3>
+                <button type="button" style="font-size: 18px; font-weight: 800;" onclick="closeModal('add-task-modal')">✕</button>
+            </div>
+            <form onsubmit="submitNewTask(event)" style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="field-group">
+                    <label>عنوان المهمة / الشابتر</label>
+                    <input type="text" class="field-input" id="inp-title" placeholder="مثال: حل مسائل الكتاب Ch. 10 فيزياء" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="field-group">
+                        <label>المادة</label>
+                        <select class="field-input" id="inp-subject">
+                            <option value="phys">فيزياء (Physics)</option>
+                            <option value="chem">كيمياء (Chemistry)</option>
+                            <option value="bio">أحياء (Biology)</option>
+                            <option value="proj">بروجيكت (Project)</option>
+                            <option value="exam">اختبار (Exam)</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label>اليوم</label>
+                        <select class="field-input" id="inp-day"></select>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="field-group">
+                        <label>الوقت</label>
+                        <input type="text" class="field-input" id="inp-time" value="مساءً">
+                    </div>
+                    <div class="field-group">
+                        <label>القاعة / المكان</label>
+                        <input type="text" class="field-input" id="inp-room" value="منزل / مكتبة">
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label>مستوى التمكّن</label>
+                    <select class="field-input" id="inp-mastery">
+                        <option value="none">غير محدد</option>
+                        <option value="hard">🔴 صعب (أولوية قصوى)</option>
+                        <option value="medium">🟡 متوسط</option>
+                        <option value="easy">🟢 متمكّن</option>
+                    </select>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+                    <button type="button" class="btn" onclick="closeModal('add-task-modal')">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">حفظ المهمة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="backup-modal">
+        <div class="modal-card">
+            <div class="modal-top">
+                <h3 style="font-size: 15px; font-weight: 800;">💾 النسخ الاحتياطي واستعادة التقدم</h3>
+                <button type="button" style="font-size: 18px; font-weight: 800;" onclick="closeModal('backup-modal')">✕</button>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary);">
+                يتم حفظ مهامك وساعات المذاكرة ودرجات المحاكي وسلسلة الالتزام تلقائياً، ويمكنك تصدير نسخة احتياطية كاملة أو استعادتها في أي وقت:
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button type="button" class="btn btn-emerald" onclick="downloadBackupFile()">⬇️ تنزيل ملف (.json)</button>
+                <button type="button" class="btn" onclick="copyBackupCode()">📋 نسخ الكود</button>
+            </div>
+            <div class="field-group">
+                <label>كود النسخة الاحتياطية (JSON):</label>
+                <textarea class="field-input" id="backup-code-area" rows="4" style="font-family: monospace; font-size: 11px; direction: ltr;"></textarea>
+            </div>
+            <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <button type="button" class="btn" style="color: var(--exam-color);" onclick="resetFactoryDefaults()">🔄 إعادة ضبط الكل</button>
+                <button type="button" class="btn btn-primary" onclick="restoreFromBackupCode()">♻️ استعادة البيانات</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-msg" id="toast-banner"></div>
+
+    <script>
+        /* ==========================================================================
+           1. SAFE LOCAL STORAGE WRAPPER
+           ========================================================================== */
+        const memStore = {};
+        const Store = {
+            get(k) {
+                try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; }
+            },
+            set(k, v) {
+                memStore[k] = v;
+                try { window.localStorage.setItem(k, v); } catch (e) {}
+            }
+        };
+
+        /* ==========================================================================
+           2. MASTER DATA: DAYS, EXAMS, INITIAL SCHEDULE & EXACT GRADE SCHEMES
+           ========================================================================== */
+        const PLAN_DAYS = [
+            { id: '2026-12-12', label: 'السبت 12 ديسمبر', tag: 'Ch.10 + Ch.7 + Bio' },
+            { id: '2026-12-13', label: 'الأحد 13 ديسمبر', tag: 'Ch.11 + Ch.8 + Unit 3' },
+            { id: '2026-12-14', label: 'الإثنين 14 ديسمبر', tag: 'محاضرات + Ch.12 + Ch.6' },
+            { id: '2026-12-15', label: 'الثلاثاء 15 ديسمبر', tag: 'Ch.13 + Tutorial + Unit 4' },
+            { id: '2026-12-16', label: 'الأربعاء 16 ديسمبر', tag: 'Ch.15 + Ch.6 + بروجيكت' },
+            { id: '2026-12-17', label: 'الخميس 17 ديسمبر', tag: 'Unit 5 + مراجعة قديم' },
+            { id: '2026-12-18', label: 'الجمعة 18 ديسمبر', tag: 'مراجعة + تحضير لاب' },
+            { id: '2026-12-19', label: 'السبت 19 ديسمبر', tag: 'مراجعة عملي الكيمياء والفيزياء' },
+            { id: '2026-12-20', label: 'الأحد 20 ديسمبر', tag: '🔴 عملي الكيمياء' },
+            { id: '2026-12-21', label: 'الإثنين 21 ديسمبر', tag: '🔴 عملي الفيزياء' },
+            { id: '2026-12-22', label: 'الثلاثاء 22 ديسمبر', tag: 'بروفة بروجيكت + بايو' },
+            { id: '2026-12-23', label: 'الأربعاء 23 ديسمبر', tag: '🎤 تقديم بروجيكت البايو' },
+            { id: '2026-12-24', label: 'الخميس 24 ديسمبر', tag: 'مراجعة بايو Unit 5' },
+            { id: '2026-12-25', label: 'الجمعة 25 ديسمبر', tag: 'Past Paper 1 بايو' },
+            { id: '2026-12-26', label: 'السبت 26 ديسمبر', tag: 'Past Paper 2 بايو' },
+            { id: '2026-12-27', label: 'الأحد 27 ديسمبر', tag: 'ليلة فاينل البايو 🔴' },
+            { id: '2026-12-28', label: 'الإثنين 28 ديسمبر', tag: '🔴 فاينل الأحياء' },
+            { id: '2026-12-29', label: 'الثلاثاء 29 ديسمبر', tag: 'معسكر فيزياء Ch.1-6' },
+            { id: '2026-12-30', label: 'الأربعاء 30 ديسمبر', tag: 'معسكر فيزياء Ch.7-10' },
+            { id: '2026-12-31', label: 'الخميس 31 ديسمبر', tag: 'معسكر فيزياء Ch.11-15' },
+            { id: '2027-01-01', label: 'الجمعة 1 يناير 2027', tag: 'Past Paper فيزياء 🔴' },
+            { id: '2027-01-02', label: 'السبت 2 يناير 2027', tag: 'ليلة فاينل الفيزياء' },
+            { id: '2027-01-03', label: 'الأحد 3 يناير 2027', tag: '🔴 فاينل الفيزياء' },
+            { id: '2027-01-04', label: 'الإثنين 4 يناير 2027', tag: '🔴 فاينل الكيمياء' }
+        ];
+
+        const EXAMS_DATA = [
+            { title: 'عملي الكيمياء (CHEM2101 Lab)', room: 'Lab 2019', date: '2026-12-20T08:00:00', type: 'chem' },
+            { title: 'عملي الفيزياء (PHYS2101 Lab)', room: 'مختبر الفيزياء', date: '2026-12-21T18:15:00', type: 'phys' },
+            { title: 'فاينل الأحياء (BIOL2101 Final)', room: 'قاعة الاختبار', date: '2026-12-28T08:00:00', type: 'bio' },
+            { title: 'فاينل الفيزياء (PHYS2101 Final)', room: 'قاعة الاختبار', date: '2027-01-03T11:30:00', type: 'phys' },
+            { title: 'فاينل الكيمياء (CHEM2101 Final)', room: 'قاعة الاختبار', date: '2027-01-04T11:30:00', type: 'chem' }
+        ];
+
+        const INITIAL_TASKS = [
+            { id: 't01', day: '2026-12-12', subject: 'phys', title: 'تأسيس وفهم Ch. 10 (Fixed-axis Rotation) + حل أمثلة السلايدات', time: '8:30 – 12:30 ص', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't02', day: '2026-12-12', subject: 'chem', title: 'فهم وتلخيص Ch. 7 (التركيب الإلكتروني والجدول الدوري)', time: '2:00 – 5:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't03', day: '2026-12-12', subject: 'bio',  title: 'دراسة وفهم 2.6, 2.7, 2.8 (Transcription, Translation, Viruses)', time: '7:30 – 10:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't04', day: '2026-12-13', subject: 'phys', title: 'إكمال Ch. 10 + دراسة Ch. 11 (Angular Momentum)', time: '8:30 – 12:30 ص', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't05', day: '2026-12-13', subject: 'chem', title: 'فهم وتلخيص Ch. 8 (الروابط الكيميائية) + Ch. 9.1', time: '2:00 – 5:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't06', day: '2026-12-13', subject: 'bio',  title: 'دراسة الوحدة 3 كاملة (3.1 إلى 3.5 - عضيات الخلية والأغشية)', time: '7:30 – 10:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't07', day: '2026-12-14', subject: 'chem', title: 'محاضرة Chem 1 (8:00 – 9:20 am)', time: '8:00 – 9:20 ص', room: 'E13', completed: false, mastery: 'none' },
+            { id: 't08', day: '2026-12-14', subject: 'chem', title: 'حل مسائل Ch. 7 & Ch. 8 في فراغ الجامعة (9:30 – 11:30 am)', time: '9:30 – 11:30 ص', room: 'مكتبة الجامعة', completed: false, mastery: 'none' },
+            { id: 't09', day: '2026-12-14', subject: 'bio',  title: 'محاضرة Bio 1 (12:00 – 1:20 pm)', time: '12:00 – 1:20 م', room: 'LET2', completed: false, mastery: 'none' },
+            { id: 't10', day: '2026-12-14', subject: 'phys', title: 'فهم وحل مسائل Ch. 12 (Static Equilibrium & Elasticity)', time: '2:30 – 5:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't11', day: '2026-12-14', subject: 'chem', title: 'دراسة Ch. 6 (6.1 & 6.2 - الكيمياء الحرارية) بعد المحاضرة', time: '7:30 – 10:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't12', day: '2026-12-15', subject: 'phys', title: 'فهم وحل مسائل Ch. 13 (Gravitation)', time: '8:30 – 12:30 ص', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't13', day: '2026-12-15', subject: 'phys', title: 'Phys Tutorial (2:15 – 5:15 pm) - أسئلة Ch. 10–13', time: '2:15 – 5:15 م', room: 's1019', completed: false, mastery: 'none' },
+            { id: 't14', day: '2026-12-15', subject: 'bio',  title: 'دراسة الوحدة 4 (4.1 & 4.2 - Cell Cycle, Mitosis & Meiosis)', time: '7:30 – 10:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't15', day: '2026-12-16', subject: 'phys', title: 'فهم وحل مسائل Ch. 15 (Oscillations: 15.1, 15.2, 15.4)', time: '8:30 – 12:30 ص', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't16', day: '2026-12-16', subject: 'chem', title: 'تعمق وحل مسائل الكتاب على Ch. 6 (6.3 & 6.4 - Thermochemistry)', time: '2:00 – 5:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't17', day: '2026-12-16', subject: 'proj', title: 'إنجاز وتجهيز عرض بروجيكت البايو بنسبة 100% لأسبوع 15', time: '7:30 – 10:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't18', day: '2026-12-17', subject: 'bio',  title: 'دراسة الوحدة 5 (5.1, 5.2, 5.3 - الطاقة، الإنزيمات، التنفس الخلوي والبناء الضوئي)', time: '8:30 – 12:30 ص', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't19', day: '2026-12-17', subject: 'phys', title: 'مراجعة القوانين وحل مسائل منتقاة من Ch. 1 – 5', time: '2:00 – 5:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't20', day: '2026-12-17', subject: 'chem', title: 'مراجعة سريعة وحل مسائل Ch. 1 – 4 & 18.1', time: '7:30 – 10:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't21', day: '2026-12-18', subject: 'phys', title: 'مراجعة القوانين وحل مسائل Ch. 6 – 9', time: '8:30 – 12:30 ص', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't22', day: '2026-12-18', subject: 'chem', title: 'مراجعة تجارب اللاب الـ 6 وحساباتها استعداداً لعملي الأحد', time: '2:00 – 6:00 م', room: 'تحضير Lab 2019', completed: false, mastery: 'none' },
+            { id: 't23', day: '2026-12-18', subject: 'bio',  title: 'مراجعة ملخصات الوحدة 2 و 3 و 4 وتثبيت المصطلحات', time: '7:30 – 10:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't24', day: '2026-12-19', subject: 'chem', title: 'مراجعة نهائية وحل أسئلة العملي (Chem Lab Prep)', time: '9:00 ص – 2:00 م', room: 'تحضير Lab 2019', completed: false, mastery: 'none' },
+            { id: 't25', day: '2026-12-19', subject: 'phys', title: 'مراجعة تجارب اللاب الـ 5 (Graph Plotting, Measurements, Free Fall, Hooke, Pendulum)', time: '4:00 – 8:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't26', day: '2026-12-20', subject: 'exam', title: 'اختبار عملي الكيمياء (Chem Lab Exam)', time: '8:00 ص', room: 'Lab 2019', completed: false, mastery: 'none' },
+            { id: 't27', day: '2026-12-20', subject: 'phys', title: 'مراجعة نهائية لعملي الفيزياء استعداداً لاختبار الغد', time: '3:00 – 8:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't28', day: '2026-12-21', subject: 'bio',  title: 'محاضرة Bio 1 (12:00 – 1:20 pm)', time: '12:00 – 1:20 م', room: 'LET2', completed: false, mastery: 'none' },
+            { id: 't29', day: '2026-12-21', subject: 'exam', title: 'اختبار عملي الفيزياء (Phys Lab Exam - 6:15 pm)', time: '6:15 – 7:15 م', room: 'مختبر الفيزياء', completed: false, mastery: 'none' },
+            { id: 't30', day: '2026-12-22', subject: 'bio',  title: 'مراجعة شاملة للوحدة 1 و 2 (1.1 – 2.8)', time: '9:00 ص – 4:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't31', day: '2026-12-22', subject: 'proj', title: 'بروفة نهائية لتقديم بروجيكت البايو ومراجعة السلايدات', time: '6:00 – 8:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't32', day: '2026-12-23', subject: 'proj', title: 'محاضرة Bio 1 وتقديم البروجيكت (12:00 – 1:20 pm)', time: '12:00 – 1:20 م', room: 'LET2', completed: false, mastery: 'none' },
+            { id: 't33', day: '2026-12-23', subject: 'bio',  title: 'مراجعة شاملة للوحدة 3 و 4 + حل أسئلة سنوات سابقة', time: '4:00 – 9:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't34', day: '2026-12-24', subject: 'bio',  title: 'مراجعة الوحدة 5 بالكامل وحل تجميعات MCQs & FIB', time: '9:00 ص – 5:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't35', day: '2026-12-25', subject: 'bio',  title: 'حل اختبار تجريبي كامل (Past Paper 1) ومراجعة الأخطاء', time: '9:00 ص – 5:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't36', day: '2026-12-26', subject: 'bio',  title: 'حل اختبار تجريبي كامل (Past Paper 2) وتثبيت المصطلحات العلمية', time: '9:00 ص – 6:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't37', day: '2026-12-27', subject: 'bio',  title: 'مراجعة شاملة أخيرة ليلة الفاينل (النقاط الصعبة 🔴)', time: '9:00 ص – 7:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't38', day: '2026-12-28', subject: 'exam', title: 'اختبار الفاينل لمادة الأحياء (Bio Final)', time: '8:00 ص', room: 'قاعة الاختبار', completed: false, mastery: 'none' },
+            { id: 't39', day: '2026-12-29', subject: 'phys', title: 'معسكر فيزياء: مراجعة وحل مسائل Ch. 1 – 6', time: '9:00 ص – 7:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't40', day: '2026-12-30', subject: 'phys', title: 'معسكر فيزياء: مراجعة وحل مسائل Ch. 7 – 10', time: '9:00 ص – 7:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't41', day: '2026-12-31', subject: 'phys', title: 'معسكر فيزياء: مراجعة وحل مسائل Ch. 11 – 15', time: '9:00 ص – 7:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't42', day: '2027-01-01', subject: 'phys', title: 'حل اختبار فاينل سابق (Past Paper) + مراجعة النقاط الصعبة 🔴', time: '9:00 ص – 6:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't43', day: '2027-01-02', subject: 'phys', title: 'مراجعة القوانين والمسائل المتكررة ليلة الفاينل', time: '9:00 ص – 7:00 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't44', day: '2027-01-03', subject: 'exam', title: 'فاينل الفيزياء (Phys Final: 11:30 am – 2:30 pm)', time: '11:30 ص – 2:30 م', room: 'قاعة الاختبار', completed: false, mastery: 'none' },
+            { id: 't45', day: '2027-01-03', subject: 'chem', title: 'مراجعة سريعة لأهم قوانين وأفكار Ch. 1 – 4 و Ch. 6 – 9', time: '5:00 – 9:30 م', room: 'منزل / مكتبة', completed: false, mastery: 'none' },
+            { id: 't46', day: '2027-01-04', subject: 'exam', title: 'فاينل الكيمياء (Chem Final: 11:30 am – 2:30 pm)', time: '11:30 ص – 2:30 م', room: 'قاعة الاختبار', completed: false, mastery: 'none' }
+        ];
+
+        const SUBJECT_CONFIG = {
+            phys: { name: 'الفيزياء', badge: 'b-phys', color: 'var(--phys-color)' },
+            chem: { name: 'الكيمياء', badge: 'b-chem', color: 'var(--chem-color)' },
+            bio:  { name: 'الأحياء',  badge: 'b-bio',  color: 'var(--bio-color)'  },
+            proj: { name: 'بروجيكت',  badge: 'b-proj', color: 'var(--proj-color)' },
+            exam: { name: 'اختبار',   badge: 'b-exam', color: 'var(--exam-color)' }
+        };
+
+        /* Exact Individual Components (Sum of Max = 100 for each course: 60 Pre-Final + 40 Final) */
+        const DEFAULT_GRADE_MODELS = {
+            phys: {
+                code: 'PHYS2101',
+                title: 'الفيزياء العامة I (PHYS2101)',
+                components: [
+                    { id: 'p_rc',   name: 'Reading Checks', score: 2, max: 2, isFinal: false, isExpected: true },
+                    { id: 'p_piq',  name: 'PIQ', score: 2, max: 2, isFinal: false, isExpected: true },
+                    { id: 'p_tq1',  name: 'Tutorial Quiz 1', score: 1, max: 1, isFinal: false, isExpected: false },
+                    { id: 'p_tq2',  name: 'Tutorial Quiz 2 (غبت)', score: 0, max: 1, isFinal: false, isExpected: false },
+                    { id: 'p_tq3',  name: 'Tutorial Quiz 3', score: 1, max: 1, isFinal: false, isExpected: false },
+                    { id: 'p_tq4',  name: 'Tutorial Quiz 4 (غبت)', score: 0, max: 1, isFinal: false, isExpected: false },
+                    { id: 'p_tq5',  name: 'Tutorial Quiz 5', score: 1, max: 1, isFinal: false, isExpected: false },
+                    { id: 'p_tq6',  name: 'Tutorial Quiz 6', score: 1, max: 1, isFinal: false, isExpected: true },
+                    { id: 'p_crp1', name: 'CRP 1 (Ch6)', score: 2, max: 2, isFinal: false, isExpected: false },
+                    { id: 'p_crp2', name: 'CRP 2 (Ch9) (غبت)', score: 0, max: 2, isFinal: false, isExpected: false },
+                    { id: 'p_crp3', name: 'CRP 3 (Ch11)', score: 2, max: 2, isFinal: false, isExpected: true },
+                    { id: 'p_labr', name: 'Lab Reports', score: 2, max: 2, isFinal: false, isExpected: true },
+                    { id: 'p_labe', name: 'Lab Exam', score: 6, max: 6, isFinal: false, isExpected: true },
+                    { id: 'p_e1',   name: 'Exam 1', score: 10.93, max: 16, isFinal: false, isExpected: false },
+                    { id: 'p_e2',   name: 'Exam 2', score: 10, max: 20, isFinal: false, isExpected: true },
+                    { id: 'p_fin',  name: 'Final Exam', score: 32, max: 40, isFinal: true, isExpected: true }
+                ]
+            },
+            chem: {
+                code: 'CHEM2101',
+                title: 'الكيمياء العامة I (CHEM2101)',
+                components: [
+                    { id: 'c_q1',   name: 'Quiz 1', score: 8.78, max: 10, isFinal: false, isExpected: false },
+                    { id: 'c_mid',  name: 'Midterm', score: 14.46, max: 20, isFinal: false, isExpected: false },
+                    { id: 'c_q2',   name: 'Quiz 2', score: 10, max: 10, isFinal: false, isExpected: true },
+                    { id: 'c_labr', name: 'Lab Reports', score: 10, max: 10, isFinal: false, isExpected: true },
+                    { id: 'c_labe', name: 'Lab Exam', score: 10, max: 10, isFinal: false, isExpected: true },
+                    { id: 'c_fin',  name: 'Final Exam', score: 32, max: 40, isFinal: true, isExpected: true }
+                ]
+            },
+            bio: {
+                code: 'BIOL2101',
+                title: 'الأحياء العامة I (BIOL2101)',
+                components: [
+                    { id: 'b_pq1',  name: 'POP Quiz 1', score: 2.5, max: 2.5, isFinal: false, isExpected: false },
+                    { id: 'b_pq2',  name: 'POP Quiz 2', score: 2.5, max: 2.5, isFinal: false, isExpected: false },
+                    { id: 'b_pq3',  name: 'POP Quiz 3', score: 0, max: 2.5, isFinal: false, isExpected: false },
+                    { id: 'b_pq4',  name: 'POP Quiz 4', score: 1.5, max: 2.5, isFinal: false, isExpected: false },
+                    { id: 'b_mid',  name: 'Midterm', score: 13.1, max: 25, isFinal: false, isExpected: false },
+                    { id: 'b_labt', name: 'Lab Test', score: 15, max: 15, isFinal: false, isExpected: true },
+                    { id: 'b_proj', name: 'Project', score: 10, max: 10, isFinal: false, isExpected: true },
+                    { id: 'b_fin',  name: 'Final Exam', score: 33, max: 40, isFinal: true, isExpected: true }
+                ]
+            }
+        };
+
+        /* Exact SQU Grading Scale specified by User */
+        const SQU_GRADE_SCALE = [
+            { letter: 'A',  min: 90, gpa: 4.0 },
+            { letter: 'A-', min: 86, gpa: 3.7 },
+            { letter: 'B+', min: 81, gpa: 3.3 },
+            { letter: 'B',  min: 77, gpa: 3.0 },
+            { letter: 'B-', min: 73, gpa: 2.7 },
+            { letter: 'C+', min: 68, gpa: 2.3 },
+            { letter: 'C',  min: 64, gpa: 2.0 },
+            { letter: 'C-', min: 60, gpa: 1.7 },
+            { letter: 'D+', min: 55, gpa: 1.3 },
+            { letter: 'D',  min: 50, gpa: 1.0 }
+        ];
+
+        /* ==========================================================================
+           3. APP STATE & PERSISTENCE
+           ========================================================================== */
+        const KEYS = {
+            tasks: 'study_os_tasks_v5',
+            streak: 'study_os_streak_v5',
+            minutes: 'study_os_minutes_v5',
+            grades: 'study_os_grades_v3',
+            theme: 'study_os_theme_v5'
+        };
+
+        let tasks = [];
+        let streak = { count: 0, lastDate: null };
+        let loggedMinutes = { phys: 0, chem: 0, bio: 0, proj: 0 };
+        let gradeModels = {};
+        let activeSimCourse = 'phys';
+
+        let viewMode = 'calendar';
+        let calRange = 'both';
+        let selectedDayId = '2026-12-12';
+
+        // Pomodoro Runtime State
+        let pomoPresetMins = 50;
+        let pomoIsBreak = false;
+        let pomoRemainingSecs = 50 * 60;
+        let pomoInterval = null;
+
+        function getTodayISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getYesterdayISO(todayStr) {
+            const [y, m, d] = todayStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            dt.setDate(dt.getDate() - 1);
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+
+        function loadAllState() {
+            let rawTasks = Store.get(KEYS.tasks) || Store.get('squ_study_planner_v4') || Store.get('squ_study_planner_v3');
+            if (rawTasks) {
+                try {
+                    const arr = JSON.parse(rawTasks);
+                    if (Array.isArray(arr) && arr.length) {
+                        tasks = arr.map(t => ({
+                            ...t,
+                            room: t.room || t.location || 'منزل / مكتبة',
+                            mastery: t.mastery || 'none'
+                        }));
+                    }
+                } catch (e) {}
+            }
+            if (!tasks.length) tasks = JSON.parse(JSON.stringify(INITIAL_TASKS));
+
+            const rawStreak = Store.get(KEYS.streak) || Store.get('squ_study_streak_v1');
+            if (rawStreak) {
+                try {
+                    const s = JSON.parse(rawStreak);
+                    streak = { count: s.count || 0, lastDate: s.lastDate || s.lastActiveDate || null };
+                } catch (e) {}
+            }
+            const today = getTodayISO();
+            const yest = getYesterdayISO(today);
+            if (streak.lastDate && streak.lastDate !== today && streak.lastDate !== yest) {
+                streak.count = 0;
+            }
+
+            const rawMins = Store.get(KEYS.minutes);
+            if (rawMins) {
+                try {
+                    loggedMinutes = { phys: 0, chem: 0, bio: 0, proj: 0, ...JSON.parse(rawMins) };
+                } catch (e) {}
+            }
+
+            // Load v3 Grade Models (with individual components)
+            const rawGrades = Store.get(KEYS.grades);
+            if (rawGrades) {
+                try {
+                    gradeModels = JSON.parse(rawGrades);
+                } catch (e) {}
+            }
+            if (!gradeModels.phys || !gradeModels.chem || !gradeModels.bio) {
+                gradeModels = JSON.parse(JSON.stringify(DEFAULT_GRADE_MODELS));
+            }
+
+            saveAllState();
+        }
+
+        function saveAllState() {
+            Store.set(KEYS.tasks, JSON.stringify(tasks));
+            Store.set(KEYS.streak, JSON.stringify(streak));
+            Store.set(KEYS.minutes, JSON.stringify(loggedMinutes));
+            Store.set(KEYS.grades, JSON.stringify(gradeModels));
+        }
+
+        function initApp() {
+            loadAllState();
+
+            const today = getTodayISO();
+            if (PLAN_DAYS.some(d => d.id === today)) selectedDayId = today;
+
+            if (Store.get(KEYS.theme) === 'light') {
+                document.body.classList.add('light-mode');
+                document.getElementById('theme-btn').textContent = '🌙';
+            }
+
+            buildExamCountdownsDOM();
+            tickLiveClocks();
+            setInterval(tickLiveClocks, 1000);
+
+            renderOverviewAndMastery();
+            renderHoursChart();
+            renderGradeSimulator();
+            renderTasksAndCalendar();
+        }
+
+        function toggleTheme() {
+            const isLight = document.body.classList.toggle('light-mode');
+            document.getElementById('theme-btn').textContent = isLight ? '🌙' : '☀️';
+            Store.set(KEYS.theme, isLight ? 'light' : 'dark');
+        }
+
+        function scrollToId(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function showToast(msg, isWarning = false) {
+            const el = document.getElementById('toast-banner');
+            el.textContent = msg;
+            el.classList.toggle('warn', isWarning);
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        /* ==========================================================================
+           4. POMODORO FOCUS TIMER & WEB AUDIO CHIME + STUDY HOURS BAR CHART
+           ========================================================================== */
+        function playCompletionChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.16);
+                    gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.16);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.55);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + idx * 0.16);
+                    osc.stop(ctx.currentTime + idx * 0.16 + 0.6);
+                });
+            } catch (e) {}
+        }
+
+        function updatePomoDisplay() {
+            const mins = Math.floor(pomoRemainingSecs / 60);
+            const secs = pomoRemainingSecs % 60;
+            const digitsEl = document.getElementById('pomo-digits');
+            digitsEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            digitsEl.classList.toggle('running', Boolean(pomoInterval) && !pomoIsBreak);
+            digitsEl.classList.toggle('break-mode', pomoIsBreak);
+
+            const badge = document.getElementById('pomo-status-badge');
+            badge.textContent = pomoIsBreak ? '☕ وقت استراحة' : (pomoInterval ? '🔥 جلسة تركيز جارية' : 'وضع الدراسة');
+        }
+
+        function setPomoPreset(mins, isBreak, btnId) {
+            if (pomoInterval) {
+                clearInterval(pomoInterval);
+                pomoInterval = null;
+                document.getElementById('pomo-start-btn').textContent = 'ابدأ ▶';
+            }
+            pomoPresetMins = mins;
+            pomoIsBreak = isBreak;
+            pomoRemainingSecs = mins * 60;
+
+            ['pmode-50', 'pmode-25', 'pmode-90', 'pmode-brk'].forEach(id => {
+                document.getElementById(id).classList.toggle('active', id === btnId);
+            });
+            updatePomoDisplay();
+        }
+
+        function togglePomoTimer() {
+            const btn = document.getElementById('pomo-start-btn');
+            if (pomoInterval) {
+                clearInterval(pomoInterval);
+                pomoInterval = null;
+                btn.textContent = 'استكمال ▶';
+                updatePomoDisplay();
+                return;
+            }
+
+            btn.textContent = 'إيقاف مؤقت ⏸';
+            updatePomoDisplay();
+
+            pomoInterval = setInterval(() => {
+                pomoRemainingSecs--;
+                if (pomoRemainingSecs <= 0) {
+                    clearInterval(pomoInterval);
+                    pomoInterval = null;
+                    btn.textContent = 'ابدأ ▶';
+                    playCompletionChime();
+
+                    if (!pomoIsBreak) {
+                        const sub = document.getElementById('pomo-subject').value;
+                        loggedMinutes[sub] = (loggedMinutes[sub] || 0) + pomoPresetMins;
+                        saveAllState();
+                        renderHoursChart();
+                        showToast(`🎉 انتهت الجلسة! تم تسجيل ${pomoPresetMins} دقيقة في ${SUBJECT_CONFIG[sub].name}`);
+                    } else {
+                        showToast('☕ انتهت الاستراحة! مستعد لجلسة جديدة؟');
+                    }
+                    pomoRemainingSecs = pomoPresetMins * 60;
+                }
+                updatePomoDisplay();
+            }, 1000);
+        }
+
+        function resetPomoTimer() {
+            if (pomoInterval) {
+                clearInterval(pomoInterval);
+                pomoInterval = null;
+            }
+            document.getElementById('pomo-start-btn').textContent = 'ابدأ ▶';
+            pomoRemainingSecs = pomoPresetMins * 60;
+            updatePomoDisplay();
+        }
+
+        function quickLog15Min() {
+            const sub = document.getElementById('pomo-subject').value;
+            loggedMinutes[sub] = (loggedMinutes[sub] || 0) + 15;
+            saveAllState();
+            renderHoursChart();
+            playCompletionChime();
+            showToast(`✅ تم تسجيل 15 دقيقة مذاكرة في ${SUBJECT_CONFIG[sub].name}`);
+        }
+
+        function formatHoursMins(totalMins) {
+            const h = Math.floor(totalMins / 60);
+            const m = totalMins % 60;
+            return `${h}س ${m}د`;
+        }
+
+        function renderHoursChart() {
+            const totalMins = (loggedMinutes.phys || 0) + (loggedMinutes.chem || 0) + (loggedMinutes.bio || 0) + (loggedMinutes.proj || 0);
+            document.getElementById('total-logged-hours').textContent = `الإجمالي: ${formatHoursMins(totalMins)}`;
+
+            const items = [
+                { key: 'phys', label: '🔵 الفيزياء', color: 'var(--phys-color)' },
+                { key: 'chem', label: '🟢 الكيمياء', color: 'var(--chem-color)' },
+                { key: 'bio',  label: '🟣 الأحياء',  color: 'var(--bio-color)' }
+            ];
+
+            document.getElementById('hours-bars-container').innerHTML = items.map(it => {
+                const mins = loggedMinutes[it.key] || 0;
+                const pctOfTotal = totalMins > 0 ? Math.round((mins / totalMins) * 100) : 0;
+                const barWidth = totalMins > 0 ? Math.max(pctOfTotal, mins > 0 ? 4 : 0) : 0;
+
+                return `
+                    <div class="bar-row">
+                        <div class="bar-labels">
+                            <span>${it.label}</span>
+                            <span style="color: ${it.color};">${formatHoursMins(mins)} (${pctOfTotal}%)</span>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill" style="width: ${barWidth}%; background-color: ${it.color};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const tipEl = document.getElementById('study-balance-tip');
+            if (totalMins === 0) {
+                tipEl.textContent = '💡 نصيحة: اضغط "ابدأ" لتسجيل جلساتك ومراقبة توازن وقتك بين الفيزياء والكيمياء والأحياء.';
+            } else {
+                const p = loggedMinutes.phys || 0;
+                const c = loggedMinutes.chem || 0;
+                const b = loggedMinutes.bio || 0;
+                if (p < c && p < b) {
+                    tipEl.textContent = '⚠️ تنبيه التوازن: الفيزياء هي الأقل ساعات حتى الآن، خصص لها الجلسة القادمة!';
+                } else if (c < p && c < b) {
+                    tipEl.textContent = '⚠️ تنبيه التوازن: الكيمياء تحتاج دفعة إضافية خاصة لـ Ch. 6 والعملي.';
+                } else if (b < p && b < c) {
+                    tipEl.textContent = '⚠️ تنبيه التوازن: الأحياء تحتاج جلسة تركيز لتغطية الوحدات من 2.6 إلى 5.';
+                } else {
+                    tipEl.textContent = '🌟 توزيع ممتاز! استمر بهذا التوازن الرائع بين موادك الثلاث.';
+                }
+            }
+        }
+
+        /* ==========================================================================
+           5. LIVE SECOND-BY-SECOND EXAM COUNTDOWNS
+           ========================================================================== */
+        function buildExamCountdownsDOM() {
+            const grid = document.getElementById('exam-countdown-grid');
+            grid.innerHTML = EXAMS_DATA.map((ex, i) => {
+                const dt = new Date(ex.date);
+                return `
+                    <div class="exam-cd-card ${ex.type}">
+                        <div>
+                            <div class="cd-title" id="ex-title-${i}">${ex.title}</div>
+                            <div class="cd-meta">📍 ${ex.room} • ${dt.getDate()}/${dt.getMonth() + 1}</div>
+                        </div>
+                        <div class="cd-boxes" id="ex-boxes-${i}">
+                            <div class="cd-unit"><div class="cd-val" id="ex-d-${i}">0</div><div class="cd-lbl">يوم</div></div>
+                            <div class="cd-unit"><div class="cd-val" id="ex-h-${i}">00</div><div class="cd-lbl">ساعة</div></div>
+                            <div class="cd-unit"><div class="cd-val" id="ex-m-${i}">00</div><div class="cd-lbl">دقيقة</div></div>
+                            <div class="cd-unit"><div class="cd-val sec" id="ex-s-${i}">00</div><div class="cd-lbl">ثانية</div></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function tickLiveClocks() {
+            const now = new Date();
+            const tStr = now.toLocaleTimeString('ar-OM', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const dStr = now.toLocaleDateString('ar-OM', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('live-header-clock').textContent = `${dStr} • ${tStr}`;
+            document.getElementById('today-iso-badge').textContent = `اليوم: ${getTodayISO()}`;
+
+            const pad = n => String(n).padStart(2, '0');
+            EXAMS_DATA.forEach((ex, i) => {
+                const diff = new Date(ex.date) - now;
+                const boxWrap = document.getElementById(`ex-boxes-${i}`);
+                if (!boxWrap) return;
+
+                if (diff <= 0) {
+                    document.getElementById(`ex-title-${i}`).style.textDecoration = 'line-through';
+                    boxWrap.innerHTML = `<div style="grid-column: span 4; color: #10b981; font-size: 12px; font-weight: 800; padding: 6px;">✅ تم الاختبار</div>`;
+                    return;
+                }
+
+                const d = Math.floor(diff / 86400000);
+                const h = Math.floor((diff / 3600000) % 24);
+                const m = Math.floor((diff / 60000) % 60);
+                const s = Math.floor((diff / 1000) % 60);
+
+                const dEl = document.getElementById(`ex-d-${i}`);
+                if (dEl) {
+                    dEl.textContent = d;
+                    document.getElementById(`ex-h-${i}`).textContent = pad(h);
+                    document.getElementById(`ex-m-${i}`).textContent = pad(m);
+                    document.getElementById(`ex-s-${i}`).textContent = pad(s);
+                }
+            });
+        }
+
+        /* ==========================================================================
+           6. INTERACTIVE FINAL GRADE SIMULATOR & GPA FORECAST
+           ========================================================================== */
+        function selectSimCourse(courseKey) {
+            activeSimCourse = courseKey;
+            ['phys', 'chem', 'bio'].forEach(k => {
+                document.getElementById(`sim-tab-${k}`).classList.toggle('active', k === courseKey);
+            });
+            renderGradeSimulator();
+        }
+
+        function updateSimComponent(compIdx, rawVal) {
+            const course = gradeModels[activeSimCourse];
+            const comp = course.components[compIdx];
+            let val = parseFloat(rawVal);
+
+            if (isNaN(val) || val < 0) {
+                val = 0;
+            }
+
+            if (val > comp.max) {
+                val = comp.max;
+                showToast(`⚠️ تنبيه: لا يمكن أن تتجاوز درجة "${comp.name}" الدرجة العظمى (${comp.max})!`, true);
+            }
+
+            comp.score = Math.round(val * 100) / 100;
+            saveAllState();
+            renderGradeSimulator();
+        }
+
+        function toggleComponentExpected(compIdx) {
+            const comp = gradeModels[activeSimCourse].components[compIdx];
+            comp.isExpected = !comp.isExpected;
+            saveAllState();
+            renderGradeSimulator();
+            showToast(comp.isExpected ? `تم تمييز "${comp.name}" كـ (متوقعة)` : `تم اعتماد "${comp.name}" كـ (مُدخلة) ✅`);
+        }
+
+        function resetCurrentCourseSim() {
+            gradeModels[activeSimCourse] = JSON.parse(JSON.stringify(DEFAULT_GRADE_MODELS[activeSimCourse]));
+            saveAllState();
+            renderGradeSimulator();
+            showToast('تمت إعادة ضبط درجات المادة إلى القيم الافتراضية 🔄');
+        }
+
+        function getSquGradeFromScore(totalOutOf100) {
+            for (const g of SQU_GRADE_SCALE) {
+                if (totalOutOf100 >= g.min) return g;
+            }
+            return { letter: 'F', min: 0, gpa: 0.0 };
+        }
+
+        function computeCourseStats(courseKey) {
+            const c = gradeModels[courseKey];
+            let preFinalScore = 0;
+            let preFinalMax = 0;
+            let finalScore = 0;
+            let finalMax = 40;
+
+            c.components.forEach(item => {
+                if (item.isFinal) {
+                    finalScore = Number(item.score) || 0;
+                    finalMax = Number(item.max) || 40;
+                } else {
+                    preFinalScore += Number(item.score) || 0;
+                    preFinalMax += Number(item.max) || 0;
+                }
+            });
+
+            const totalScore = Math.round((preFinalScore + finalScore) * 100) / 100;
+            const totalMax = Math.round((preFinalMax + finalMax) * 100) / 100;
+            const gradeObj = getSquGradeFromScore(totalScore);
+
+            return {
+                code: c.code,
+                title: c.title,
+                preFinalScore: Math.round(preFinalScore * 100) / 100,
+                preFinalMax,
+                finalScore,
+                finalMax,
+                totalScore,
+                totalMax,
+                gradeObj
+            };
+        }
+
+        function renderGpaForecastHeader() {
+            const keys = ['phys', 'chem', 'bio'];
+            const statsMap = {};
+            let sumGpaPoints = 0;
+
+            keys.forEach(k => {
+                statsMap[k] = computeCourseStats(k);
+                sumGpaPoints += statsMap[k].gradeObj.gpa;
+            });
+
+            // 1. Render 3 Course Mini-Cards
+            const miniGrid = document.getElementById('gpa-courses-mini-grid');
+            miniGrid.innerHTML = keys.map(k => {
+                const st = statsMap[k];
+                return `
+                    <div class="gpa-course-mini ${k}" onclick="selectSimCourse('${k}')" style="cursor: pointer;">
+                        <div>
+                            <div style="font-size: 12px; font-weight: 800; color: ${SUBJECT_CONFIG[k].color};">${st.code}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${st.totalScore.toFixed(2)} / ${st.totalMax}</div>
+                        </div>
+                        <div style="text-align: left;">
+                            <div style="font-size: 17px; font-weight: 900;">${st.gradeObj.letter}</div>
+                            <div style="font-size: 11px; font-weight: 800; color: var(--text-secondary);">${st.gradeObj.gpa.toFixed(1)} pts</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 2. Semester GPA = Average of the 3 courses (all 4 credits)
+            const semGpa = sumGpaPoints / 3;
+
+            // 3. Cumulative GPA after semester = (18.9 + 4 * sum of 3 course points) / 23
+            const cumGpa = (18.9 + (4 * sumGpaPoints)) / 23;
+
+            document.getElementById('sem-gpa-val').textContent = semGpa.toFixed(2);
+            const cumEl = document.getElementById('cum-gpa-val');
+            const cumCard = document.getElementById('cum-gpa-card');
+            const alertEl = document.getElementById('cum-gpa-alert');
+
+            cumEl.textContent = cumGpa.toFixed(2);
+            if (cumGpa < 2.00) {
+                cumEl.style.color = 'var(--exam-color)';
+                cumCard.classList.add('danger');
+                alertEl.classList.remove('hidden');
+            } else {
+                cumEl.style.color = '#34d399';
+                cumCard.classList.remove('danger');
+                alertEl.classList.add('hidden');
+            }
+        }
+
+        function renderGradeSimulator() {
+            // Update Top GPA Forecast Section first
+            renderGpaForecastHeader();
+
+            const course = gradeModels[activeSimCourse];
+            const listEl = document.getElementById('sim-components-container');
+
+            listEl.innerHTML = course.components.map((c, idx) => {
+                const rowCls = [
+                    'comp-row',
+                    c.isExpected ? 'is-expected' : '',
+                    c.isFinal ? 'final-comp' : ''
+                ].filter(Boolean).join(' ');
+
+                const statusCls = c.isExpected ? 'expected' : 'entered';
+                const statusTxt = c.isExpected ? '🟡 متوقعة' : '🟢 مُدخلة';
+
+                return `
+                    <div class="${rowCls}">
+                        <div class="comp-top">
+                            <div class="comp-title-wrap">
+                                <span class="comp-name">${c.isFinal ? '🎯 ' : ''}${c.name}</span>
+                                <button type="button" class="status-tag-btn ${statusCls}" onclick="toggleComponentExpected(${idx})" title="اضغط للتبديل بين متوقعة ومُدخلة">
+                                    ${statusTxt}
+                                </button>
+                            </div>
+                            <div class="comp-inputs">
+                                <input type="number" step="0.01" min="0" max="${c.max}" class="num-input" value="${c.score}"
+                                       onchange="updateSimComponent(${idx}, this.value)">
+                                <span>/ ${c.max}</span>
+                            </div>
+                        </div>
+                        <input type="range" class="range-slider" min="0" max="${c.max}" step="0.01" value="${c.score}"
+                               oninput="updateSimComponent(${idx}, this.value)">
+                    </div>
+                `;
+            }).join('');
+
+            // Summary for active course
+            const stats = computeCourseStats(activeSimCourse);
+
+            document.getElementById('sim-prefinal-val').textContent = `${stats.preFinalScore.toFixed(2)} / ${stats.preFinalMax}`;
+            document.getElementById('sim-total-pct').textContent = `${stats.totalScore.toFixed(2)} / ${stats.totalMax}`;
+            document.getElementById('sim-letter-gpa').textContent = `${stats.gradeObj.letter} (${stats.gradeObj.gpa.toFixed(1)})`;
+
+            // Required Final Score Table (calculated from Pre-Final out of 60, Final out of 40)
+            const targetsToShow = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
+            const tbody = document.getElementById('sim-targets-tbody');
+            tbody.innerHTML = targetsToShow.map(letter => {
+                const scaleItem = SQU_GRADE_SCALE.find(s => s.letter === letter);
+                const neededFinal = scaleItem.min - stats.preFinalScore;
+                const finalMax = stats.finalMax;
+
+                let reqText = '';
+                let statusHtml = '';
+
+                if (neededFinal <= 0) {
+                    reqText = `0 / ${finalMax}`;
+                    statusHtml = `<span class="status-pill status-guaranteed">✓ مضمون</span>`;
+                } else if (neededFinal > finalMax) {
+                    reqText = `${neededFinal.toFixed(2)} / ${finalMax}`;
+                    statusHtml = `<span class="status-pill status-impossible">فوق الحد الأقصى</span>`;
+                } else {
+                    const neededPctOfFinal = Math.round((neededFinal / finalMax) * 100);
+                    reqText = `<strong>${neededFinal.toFixed(2)}</strong> / ${finalMax} (${neededPctOfFinal}%)`;
+                    statusHtml = `<span class="status-pill status-achievable">ممكن 🎯</span>`;
+                }
+
+                return `
+                    <tr>
+                        <td style="font-weight: 900;">${letter} (${scaleItem.gpa.toFixed(1)})</td>
+                        <td>${scaleItem.min}%</td>
+                        <td>${reqText}</td>
+                        <td>${statusHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        /* ==========================================================================
+           7. OVERVIEW DASHBOARD, STREAK & MASTERY SUMMARY
+           ========================================================================== */
+        function renderOverviewAndMastery() {
+            const today = getTodayISO();
+
+            document.getElementById('streak-text').textContent =
+                `🔥 سلسلة الالتزام: ${streak.count} ${streak.count === 1 || streak.count >= 11 ? 'يوم' : 'أيام'}`;
+
+            const todayTasks = tasks.filter(t => t.day === today);
+            const todayDone = todayTasks.filter(t => t.completed).length;
+            const todayPct = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
+
+            document.getElementById('today-pct-val').textContent = `${todayPct}%`;
+            document.getElementById('today-prog-bar').style.width = `${todayPct}%`;
+            document.getElementById('today-counts-val').textContent = `${todayDone} / ${todayTasks.length} مهام منجزة اليوم`;
+            const todayPlan = PLAN_DAYS.find(d => d.id === today);
+            document.getElementById('today-sub-label').textContent = todayPlan ? `${todayPlan.label} • ${todayPlan.tag}` : today;
+
+            const todayBox = document.getElementById('today-box');
+            const celeb = document.getElementById('today-celebrate');
+            if (todayTasks.length > 0 && todayPct === 100) {
+                todayBox.classList.add('done-100');
+                celeb.classList.remove('hidden');
+            } else {
+                todayBox.classList.remove('done-100');
+                celeb.classList.add('hidden');
+            }
+
+            const total = tasks.length;
+            const done = tasks.filter(t => t.completed).length;
+            const overallPct = total ? Math.round((done / total) * 100) : 0;
+            document.getElementById('overall-pct-label').textContent = `الإنجاز الكلي: ${done}/${total} (${overallPct}%)`;
+
+            const groups = [
+                { key: 'all',  label: '🎯 الخطة الكاملة', color: '#6366f1' },
+                { key: 'phys', label: '🔵 الفيزياء',      color: 'var(--phys-color)' },
+                { key: 'chem', label: '🟢 الكيمياء',      color: 'var(--chem-color)' },
+                { key: 'bio',  label: '🟣 الأحياء',       color: 'var(--bio-color)' }
+            ];
+
+            document.getElementById('subjects-progress-grid').innerHTML = groups.map(g => {
+                const subList = g.key === 'all' ? tasks : tasks.filter(t => t.subject === g.key);
+                const subDone = subList.filter(t => t.completed).length;
+                const subPct = subList.length ? Math.round((subDone / subList.length) * 100) : 0;
+                return `
+                    <div class="sub-prog-card">
+                        <div class="sub-prog-head">
+                            <span>${g.label}</span>
+                            <span style="color: ${g.color};">${subPct}%</span>
+                        </div>
+                        <div class="prog-track" style="height: 7px;">
+                            <div class="prog-fill" style="width: ${subPct}%; background-color: ${g.color};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const hardCnt = tasks.filter(t => t.mastery === 'hard').length;
+            const medCnt  = tasks.filter(t => t.mastery === 'medium').length;
+            const easyCnt = tasks.filter(t => t.mastery === 'easy').length;
+
+            document.getElementById('mastery-summary-row').innerHTML = `
+                <span style="font-size: 11px; font-weight: 800; color: var(--text-muted);">التمكّن:</span>
+                <button type="button" class="m-pill hard" onclick="quickFilterStatus('hard')">🔴 صعب: ${hardCnt}</button>
+                <button type="button" class="m-pill med"  onclick="quickFilterStatus('priority')">🟡 متوسط: ${medCnt}</button>
+                <button type="button" class="m-pill easy" onclick="quickFilterStatus('all')">🟢 متمكّن: ${easyCnt}</button>
+            `;
+        }
+
+        function jumpToTodayTasks() {
+            const today = getTodayISO();
+            if (PLAN_DAYS.some(d => d.id === today)) selectedDayId = today;
+            document.getElementById('filter-status').value = 'all';
+            renderTasksAndCalendar();
+            scrollToId('tasks-list-container');
+        }
+
+        function quickFilterStatus(val) {
+            document.getElementById('filter-status').value = val;
+            if (val !== 'all') setViewMode('list');
+            else renderTasksAndCalendar();
+        }
+
+        /* ==========================================================================
+           8. CALENDAR & TASK LIST RENDERING + ACTIONS
+           ========================================================================== */
+        function setViewMode(mode) {
+            viewMode = mode;
+            document.getElementById('view-cal-btn').classList.toggle('active', mode === 'calendar');
+            document.getElementById('view-list-btn').classList.toggle('active', mode === 'list');
+            document.getElementById('calendar-card').classList.toggle('hidden', mode !== 'calendar');
+            renderTasksAndCalendar();
+        }
+
+        function setCalRange(r) {
+            calRange = r;
+            document.getElementById('cal-both-btn').classList.toggle('active', r === 'both');
+            document.getElementById('cal-dec-btn').classList.toggle('active', r === 'dec');
+            document.getElementById('cal-jan-btn').classList.toggle('active', r === 'jan');
+            renderCalendarGrid();
+        }
+
+        function selectCalendarDay(dayId) {
+            selectedDayId = dayId;
+            renderTasksAndCalendar();
+            scrollToId('tasks-list-container');
+        }
+
+        function renderCalendarGrid() {
+            const grid = document.getElementById('calendar-grid');
+            const today = getTodayISO();
+
+            let start = new Date(2026, 11, 6);
+            let cells = 35;
+
+            if (calRange === 'dec') {
+                start = new Date(2026, 11, 6);
+                cells = 28;
+            } else if (calRange === 'jan') {
+                start = new Date(2026, 11, 27);
+                cells = 14;
+            }
+
+            let html = '';
+            for (let i = 0; i < cells; i++) {
+                const d = new Date(start);
+                d.setDate(start.getDate() + i);
+                const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+                const planDay = PLAN_DAYS.find(p => p.id === iso);
+                const isPast = iso < today;
+                const isToday = iso === today;
+                const isSelected = iso === selectedDayId;
+                const monthLbl = d.getDate() === 1 ? (d.getMonth() === 11 ? 'ديسمبر' : 'يناير') : '';
+
+                if (!planDay) {
+                    html += `
+                        <div class="cal-day disabled ${isPast ? 'past' : ''}">
+                            <div class="c-top"><span class="c-num">${d.getDate()} ${monthLbl}</span></div>
+                            <div class="c-tag">${isPast ? 'مضى' : ''}</div>
+                        </div>
+                    `;
+                    continue;
+                }
+
+                const dayTasks = tasks.filter(t => t.day === iso);
+                const doneCnt = dayTasks.filter(t => t.completed).length;
+                const hasExam = dayTasks.some(t => t.subject === 'exam');
+                const subs = [...new Set(dayTasks.map(t => t.subject))];
+
+                const cls = [
+                    'cal-day',
+                    isPast ? 'past' : '',
+                    isToday ? 'today' : '',
+                    isSelected ? 'selected' : '',
+                    hasExam ? 'has-exam' : ''
+                ].filter(Boolean).join(' ');
+
+                const dots = subs.map(s => `<span class="dot" style="background:${(SUBJECT_CONFIG[s] || SUBJECT_CONFIG.phys).color};"></span>`).join('');
+
+                html += `
+                    <button type="button" class="${cls}" onclick="selectCalendarDay('${iso}')">
+                        <div class="c-top">
+                            <span class="c-num">${d.getDate()} ${monthLbl ? `<span style="color:var(--primary);font-size:9px;">${monthLbl}</span>` : ''}</span>
+                            ${isToday ? '<span class="c-today-tag">اليوم</span>' : ''}
+                        </div>
+                        <div class="c-tag">${planDay.tag}</div>
+                        <div class="c-bottom">
+                            <div class="c-dots">${dots}</div>
+                            <span class="c-count ${doneCnt === dayTasks.length && dayTasks.length > 0 ? 'complete' : ''}">
+                                ${doneCnt}/${dayTasks.length}
+                            </span>
+                        </div>
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function renderTasksAndCalendar() {
+            renderOverviewAndMastery();
+            if (viewMode === 'calendar') renderCalendarGrid();
+
+            const container = document.getElementById('tasks-list-container');
+            const subFilter = document.getElementById('filter-subject').value;
+            const stFilter = document.getElementById('filter-status').value;
+            const today = getTodayISO();
+
+            const targetDays = viewMode === 'calendar'
+                ? PLAN_DAYS.filter(d => d.id === selectedDayId)
+                : PLAN_DAYS;
+
+            let html = '';
+            targetDays.forEach(dayObj => {
+                const allDay = tasks.filter(t => t.day === dayObj.id);
+                const filtered = allDay.filter(t => {
+                    const mSub = subFilter === 'all' || t.subject === subFilter;
+                    let mSt = true;
+                    if (stFilter === 'priority') mSt = (t.mastery === 'hard' || t.mastery === 'medium');
+                    else if (stFilter === 'hard') mSt = (t.mastery === 'hard');
+                    else if (stFilter === 'pending') mSt = !t.completed;
+                    else if (stFilter === 'completed') mSt = t.completed;
+                    return mSub && mSt;
+                });
+
+                if (viewMode === 'list' && filtered.length === 0 && (subFilter !== 'all' || stFilter !== 'all')) return;
+
+                const pendingCnt = allDay.filter(t => !t.completed).length;
+                const dIdx = PLAN_DAYS.findIndex(d => d.id === dayObj.id);
+                const hasNext = dIdx >= 0 && dIdx < PLAN_DAYS.length - 1;
+                const isPast = dayObj.id < today;
+                const isToday = dayObj.id === today;
+
+                const moveOpts = PLAN_DAYS.map(d =>
+                    `<option value="${d.id}" ${d.id === dayObj.id ? 'selected' : ''}>${d.label}</option>`
+                ).join('');
+
+                const rowsHtml = filtered.length === 0
+                    ? `<div style="text-align:center;padding:22px;color:var(--text-muted);font-size:13px;">لا توجد مهام مطابقة للفلتر في هذا اليوم.</div>`
+                    : filtered.map(t => {
+                        const cfg = SUBJECT_CONFIG[t.subject] || SUBJECT_CONFIG.phys;
+                        const mCls = t.mastery !== 'none' ? `mastery-${t.mastery}` : '';
+                        return `
+                            <div class="task-item ${t.completed ? 'done' : ''} ${mCls}">
+                                <div class="task-main">
+                                    <button type="button" class="chk-btn" onclick="toggleTaskDone('${t.id}')">${t.completed ? '✓' : ''}</button>
+                                    <div class="task-content">
+                                        <div class="badges-line">
+                                            <span class="badge ${cfg.badge}">${cfg.name}</span>
+                                            ${t.time ? `<span class="badge b-meta">⏰ ${t.time}</span>` : ''}
+                                            ${t.room ? `<span class="badge b-room">📍 ${t.room}</span>` : ''}
+                                        </div>
+                                        <div class="t-text">${t.title}</div>
+                                        <div class="mastery-bar">
+                                            <button type="button" class="m-rate-btn hard ${t.mastery === 'hard' ? 'active' : ''}" onclick="rateMastery('${t.id}','hard')">🔴 صعب</button>
+                                            <button type="button" class="m-rate-btn medium ${t.mastery === 'medium' ? 'active' : ''}" onclick="rateMastery('${t.id}','medium')">🟡 متوسط</button>
+                                            <button type="button" class="m-rate-btn easy ${t.mastery === 'easy' ? 'active' : ''}" onclick="rateMastery('${t.id}','easy')">🟢 متمكّن</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="task-tools">
+                                    ${!t.completed && hasNext ? `<button type="button" class="tool-btn" onclick="postponeTomorrow('${t.id}')">للغد ⏭️</button>` : ''}
+                                    <select class="tool-select" onchange="rescheduleTask('${t.id}', this.value)">${moveOpts}</select>
+                                    <button type="button" class="tool-btn" style="color:var(--exam-color);" onclick="removeTask('${t.id}')">🗑️</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                html += `
+                    <div class="day-block">
+                        <div class="day-block-head">
+                            <div class="day-block-title">
+                                <span style="${isPast ? 'text-decoration:line-through;opacity:0.7;' : ''}">${dayObj.label}</span>
+                                ${isToday ? '<span class="c-today-tag">اليوم</span>' : ''}
+                                <span class="pill-tag">${dayObj.tag}</span>
+                                <span class="pill-tag">المتبقي: ${pendingCnt}</span>
+                            </div>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                ${pendingCnt > 0 && hasNext ? `
+                                    <button type="button" class="btn btn-amber" onclick="rolloverAllDay('${dayObj.id}')">⏩ ترحيل المتبقي للغد (${pendingCnt})</button>
+                                ` : ''}
+                                <button type="button" class="btn" onclick="openAddTaskModal('${dayObj.id}')">➕ مهمة</button>
+                            </div>
+                        </div>
+                        <div class="tasks-body">${rowsHtml}</div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html || `<div class="card" style="text-align:center;padding:28px;">لا توجد مهام مطابقة للفلتر المحدد.</div>`;
+        }
+
+        function toggleTaskDone(id) {
+            const t = tasks.find(x => x.id === id);
+            if (!t) return;
+            t.completed = !t.completed;
+
+            if (t.completed) {
+                const today = getTodayISO();
+                const yest = getYesterdayISO(today);
+                if (streak.lastDate !== today) {
+                    streak.count = (streak.lastDate === yest) ? streak.count + 1 : 1;
+                    streak.lastDate = today;
+                }
+                showToast('أحسنت! تم إنجاز المهمة ✅');
+            }
+
+            saveAllState();
+            renderTasksAndCalendar();
+        }
+
+        function rateMastery(id, level) {
+            const t = tasks.find(x => x.id === id);
+            if (!t) return;
+            t.mastery = (t.mastery === level) ? 'none' : level;
+            saveAllState();
+            renderTasksAndCalendar();
+        }
+
+        function postponeTomorrow(id) {
+            const t = tasks.find(x => x.id === id);
+            if (!t) return;
+            const idx = PLAN_DAYS.findIndex(d => d.id === t.day);
+            if (idx >= 0 && idx < PLAN_DAYS.length - 1) {
+                t.day = PLAN_DAYS[idx + 1].id;
+                saveAllState();
+                renderTasksAndCalendar();
+                showToast(`تم ترحيل المهمة إلى ${PLAN_DAYS[idx + 1].label} ⏭️`);
+            }
+        }
+
+        function rolloverAllDay(dayId) {
+            const idx = PLAN_DAYS.findIndex(d => d.id === dayId);
+            if (idx < 0 || idx >= PLAN_DAYS.length - 1) return;
+            const nextDay = PLAN_DAYS[idx + 1];
+            let moved = 0;
+            tasks.forEach(t => {
+                if (t.day === dayId && !t.completed) {
+                    t.day = nextDay.id;
+                    moved++;
+                }
+            });
+            if (moved > 0) {
+                if (viewMode === 'calendar') selectedDayId = nextDay.id;
+                saveAllState();
+                renderTasksAndCalendar();
+                showToast(`تم ترحيل ${moved} مهام متبقية إلى ${nextDay.label}`);
+            }
+        }
+
+        function rescheduleTask(id, newDay) {
+            const t = tasks.find(x => x.id === id);
+            if (!t || t.day === newDay) return;
+            t.day = newDay;
+            saveAllState();
+            renderTasksAndCalendar();
+            showToast('تم نقل المهمة بنجاح 📅');
+        }
+
+        function removeTask(id) {
+            tasks = tasks.filter(x => x.id !== id);
+            saveAllState();
+            renderTasksAndCalendar();
+            showToast('تم حذف المهمة');
+        }
+
+        /* ==========================================================================
+           9. MODALS (ADD TASK & FULL BACKUP / RESTORE)
+           ========================================================================== */
+        function openAddTaskModal(dayId = null) {
+            const sel = document.getElementById('inp-day');
+            const target = dayId || selectedDayId;
+            sel.innerHTML = PLAN_DAYS.map(d => `<option value="${d.id}" ${d.id === target ? 'selected' : ''}>${d.label}</option>`).join('');
+            document.getElementById('inp-title').value = '';
+            document.getElementById('add-task-modal').classList.add('open');
+        }
+
+        function submitNewTask(e) {
+            e.preventDefault();
+            const title = document.getElementById('inp-title').value.trim();
+            if (!title) return;
+            const day = document.getElementById('inp-day').value;
+            tasks.push({
+                id: 'usr_' + Date.now(),
+                day,
+                subject: document.getElementById('inp-subject').value,
+                title,
+                time: document.getElementById('inp-time').value.trim() || 'مساءً',
+                room: document.getElementById('inp-room').value.trim() || 'منزل / مكتبة',
+                completed: false,
+                mastery: document.getElementById('inp-mastery').value
+            });
+            selectedDayId = day;
+            saveAllState();
+            renderTasksAndCalendar();
+            closeModal('add-task-modal');
+            showToast('تمت إضافة المهمة بنجاح ➕');
+        }
+
+        function openBackupModal() {
+            const exportObj = { tasks, streak, loggedMinutes, gradeModels };
+            document.getElementById('backup-code-area').value = JSON.stringify(exportObj);
+            document.getElementById('backup-modal').classList.add('open');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function copyBackupCode() {
+            const area = document.getElementById('backup-code-area');
+            area.select();
+            document.execCommand('copy');
+            showToast('تم نسخ كود النسخة الاحتياطية 📋');
+        }
+
+        function downloadBackupFile() {
+            const exportObj = { tasks, streak, loggedMinutes, gradeModels };
+            const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `study_os_backup_${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تنزيل ملف النسخة الاحتياطية ⬇️');
+        }
+
+        function restoreFromBackupCode() {
+            try {
+                const parsed = JSON.parse(document.getElementById('backup-code-area').value.trim());
+                if (Array.isArray(parsed)) {
+                    tasks = parsed;
+                } else if (parsed && Array.isArray(parsed.tasks)) {
+                    tasks = parsed.tasks;
+                    if (parsed.streak) streak = parsed.streak;
+                    if (parsed.loggedMinutes) loggedMinutes = parsed.loggedMinutes;
+                    if (parsed.gradeModels) gradeModels = parsed.gradeModels;
+                } else {
+                    showToast('تنسيق الكود غير صحيح', true);
+                    return;
+                }
+                saveAllState();
+                renderHoursChart();
+                renderGradeSimulator();
+                renderTasksAndCalendar();
+                closeModal('backup-modal');
+                showToast('تمت استعادة جميع بياناتك بنجاح ♻️');
+            } catch (e) {
+                showToast('حدث خطأ في قراءة الكود', true);
+            }
+        }
+
+        function resetFactoryDefaults() {
+            tasks = JSON.parse(JSON.stringify(INITIAL_TASKS));
+            streak = { count: 0, lastDate: null };
+            loggedMinutes = { phys: 0, chem: 0, bio: 0, proj: 0 };
+            gradeModels = JSON.parse(JSON.stringify(DEFAULT_GRADE_MODELS));
+            saveAllState();
+            renderHoursChart();
+            renderGradeSimulator();
+            renderTasksAndCalendar();
+            closeModal('backup-modal');
+            showToast('تمت إعادة ضبط النظام بالكامل 🔄');
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
